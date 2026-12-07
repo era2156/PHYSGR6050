@@ -226,7 +226,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Eta_fit.pdf");
+    c->SaveAs("Spectra Fits/Eta_fit.pdf");
 
     // ============================================================
     // Rho meson: relativistic Breit-Wigner fit
@@ -236,7 +236,20 @@ void dimuonmass_spectra()
     c->SetLogx(0);
     c->SetLogy(0);
 
-    TF1 *fit_rho = new TF1("fit_rho","[0]*([1]*[1]*[2]*[2])/((x*x-[1]*[1])*(x*x-[1]*[1])""+ x*x*x*x*[2]*[2]/([1]*[1])) + [3] + [4]*x + [5]*x*x",0.60, 0.95);
+    //TF1 *fit_rho = new TF1("fit_rho","[0]*([1]*[1]*[2]*[2])/((x*x-[1]*[1])*(x*x-[1]*[1])""+ x*x*x*x*[2]*[2]/([1]*[1])) + [3] + [4]*x + [5]*x*x",0.60, 0.95);
+
+    TF1 *fit_rho = new TF1(
+        "fit_omega",
+        [](double *x, double *p)
+        {
+            double convolution = relBWGaussianConvolution(
+                x[0], p[1], 0.6, 0.95, p[2], p[3]);
+
+            return p[0] * convolution
+                 + p[4] + p[5] * x[0] + p[6] * x[0] * x[0];
+        },
+        0.6, 0.95, 7);
+
     fit_rho->SetParameters(h_rho->GetMaximum(), 0.775, 0.149, 0.0, 0.0, 0.0);
     fit_rho->SetParLimits(1, 0.65, 0.90);
     fit_rho->SetParLimits(2, 0.01, 0.40);
@@ -263,7 +276,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Rho_fit.pdf");
+    c->SaveAs("Spectra Fits/Rho_fit.pdf");
 
     // ============================================================
     // Omega meson: relativistic Breit-Wigner convolved with Gaussian
@@ -313,7 +326,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Omega_convolution_fit.pdf");
+    c->SaveAs("Spectra Fits/Omega_convolution_fit.pdf");
 
     // ============================================================
     // Phi meson: Gaussian fit
@@ -354,7 +367,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Phi_fit.pdf");
+    c->SaveAs("Spectra Fits/Phi_fit.pdf");
 
     // ============================================================
     // J/psi resonance: Gaussian fit
@@ -395,7 +408,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Jpsi_fit.pdf");
+    c->SaveAs("Spectra Fits/Jpsi_fit.pdf");
 
     // ============================================================
     // Psi(2S): Gaussian fit
@@ -436,7 +449,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Psi2S_fit.pdf");
+    c->SaveAs("Spectra Fits/Psi2S_fit.pdf");
 
     // ============================================================
     // Upsilon(1S): Gaussian fit
@@ -477,7 +490,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Upsilon1S_fit.pdf");
+    c->SaveAs("Spectra Fits/Upsilon1S_fit.pdf");
 
     // ============================================================
     // Upsilon(2S): Gaussian fit
@@ -519,7 +532,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Upsilon2S_fit.pdf");
+    c->SaveAs("Spectra Fits/Upsilon2S_fit.pdf");
 
     // ============================================================
     // Upsilon(3S): Gaussian fit
@@ -561,7 +574,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.94, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Upsilon3S_fit.pdf");
+    c->SaveAs("Spectra Fits/Upsilon3S_fit.pdf");
 
     // ============================================================
     // Z resonance: Gaussian vs relativistic BW convolved with Gaussian
@@ -638,7 +651,7 @@ void dimuonmass_spectra()
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.96, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    c->SaveAs("Z_fit_comparison.pdf");
+    c->SaveAs("Spectra Fits/Z_fit_comparison.pdf");
 }
 
 int main()
