@@ -97,13 +97,13 @@ TF1* fitFixedWidth(
     double integrationMax,
     double initialSigma,
     double maximumSigma,
+    int N,
     TCanvas* canvas,
     TLatex& label
 )
 {
     // Number of integration steps.
     // The transformed integration variable resolves narrow widths.
-    const int N = 1000;
 
     // Construct convolution fit function
     TF1* fit = new TF1(
@@ -160,7 +160,7 @@ TF1* fitFixedWidth(
     hist->Draw("E");
     fit->Draw("SAME");
 
-    TLegend* legend = new TLegend(0.62, 0.65, 0.89, 0.88);
+    TLegend* legend = new TLegend(0.55, 0.65, 0.89, 0.88);
     legend->SetBorderSize(0);
     legend->SetFillStyle(0);
     legend->SetTextSize(0.027);
@@ -170,13 +170,14 @@ TF1* fitFixedWidth(
     legend->AddEntry((TObject*)nullptr,Form("m = %.5f #pm %.5f GeV", fittedMass, fittedMassError),"");
     legend->AddEntry((TObject*)nullptr,Form("#sigma_{det} = %.5f #pm %.5f GeV",resolution, resolutionError),"");
     legend->AddEntry((TObject*)nullptr,Form("#chi^{2}/ndf = %.2f/%d", chi2, ndf),"");
+    legend->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f", chi2/ndf), "");
     legend->Draw();
     label.SetNDC(true);
     label.SetTextAlign(11);
     label.SetTextSize(0.025);
     label.DrawLatex(0.10,0.92,"#bf{CMS 2012 DoubleMuParked}");
     label.SetTextAlign(31);
-    label.DrawLatex(0.93,0.92,"#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
+    label.DrawLatex(0.90,0.92,"#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
     std::string filename = std::string("Fixed Width Fits/") + fitName + "_fixed_width.pdf";
     canvas->SaveAs(filename.c_str());
@@ -224,13 +225,13 @@ void resolution_extraction()
 
     // histograms
     auto h_eta = df_mass.Histo1D({"eta", "#eta; m_{#mu#mu} (GeV); Events", 280, 0.48, 0.62},"Dimuon_mass");
-    auto h_rho = df_mass.Histo1D({"rho", "#rho; m_{#mu#mu} (GeV); Events", 450, 0.55, 1.00},"Dimuon_mass");
+    auto h_rho = df_mass.Histo1D({"rho", "#rho; m_{#mu#mu} (GeV); Events", 450, 0.72, 0.84},"Dimuon_mass");
     auto h_omega = df_mass.Histo1D({"omega", "#omega; m_{#mu#mu} (GeV); Events", 240, 0.72, 0.84},"Dimuon_mass");
     auto h_phi = df_mass.Histo1D({"phi", "#phi; m_{#mu#mu} (GeV); Events", 240, 0.99, 1.05},"Dimuon_mass");
-    auto h_jpsi = df_mass.Histo1D({"jpsi", "J/#psi; m_{#mu#mu} (GeV); Events", 400, 2.90, 3.30},"Dimuon_mass");
-    auto h_psi2S = df_mass.Histo1D({"psi2S", "#psi(2S); m_{#mu#mu} (GeV); Events", 300, 3.55, 3.85},"Dimuon_mass");
+    auto h_jpsi = df_mass.Histo1D({"jpsi", "J/#psi; m_{#mu#mu} (GeV); Events", 400, 2.950, 3.250},"Dimuon_mass");
+    auto h_psi2S = df_mass.Histo1D({"psi2S", "#psi'; m_{#mu#mu} (GeV); Events", 300, 3.58, 3.85},"Dimuon_mass");
     auto h_upsilon1S = df_mass.Histo1D({"upsilon1S", "Y(1S); m_{#mu#mu} (GeV); Events", 250, 9.20, 9.70},"Dimuon_mass");
-    auto h_upsilon2S = df_mass.Histo1D({"upsilon2S", "Y(2S); m_{#mu#mu} (GeV); Events", 200, 9.85, 10.20},"Dimuon_mass");
+    auto h_upsilon2S = df_mass.Histo1D({"upsilon2S", "Y(2S); m_{#mu#mu} (GeV); Events", 200, 9.85, 10.170},"Dimuon_mass");
     auto h_upsilon3S = df_mass.Histo1D({"upsilon3S", "Y(3S); m_{#mu#mu} (GeV); Events", 200, 10.20, 10.50},"Dimuon_mass");
     auto h_z = df_mass.Histo1D({"z", "Z; m_{#mu#mu} (GeV); Events", 1000, 80.0, 100.0},"Dimuon_mass");
 
@@ -291,6 +292,7 @@ void resolution_extraction()
         0.40, 0.70,
         0.010,
         0.060,
+        1000,
         c,
         label
     );
@@ -301,10 +303,11 @@ void resolution_extraction()
         "#rho",
         rho_mass,
         rho_width,
-        0.55, 1.00,
-        0.30, 1.50,
+        0.72, 0.84,
+        0.7, 0.84,
         0.020,
         0.150,
+        500,
         c,
         label
     );
@@ -319,6 +322,7 @@ void resolution_extraction()
         0.65, 0.95,
         0.010,
         0.060,
+        1000,
         c,
         label
     );
@@ -333,6 +337,7 @@ void resolution_extraction()
         0.95, 1.10,
         0.010,
         0.050,
+        1000,
         c,
         label
     );
@@ -343,24 +348,26 @@ void resolution_extraction()
         "J/#psi",
         jpsi_mass,
         jpsi_width,
-        2.90, 3.30,
-        2.80, 3.40,
+        2.950, 3.250,
+        2.9, 3.3,
         0.030,
         0.150,
+        100000,
         c,
         label
-    );
+    );   
 
     TF1* fit_psi2S = fitFixedWidth(
         h_psi2S.GetPtr(),
-        "psi2S",
-        "#psi(2S)",
+        "psi'",
+        "#psi'",
         psi2S_mass,
         psi2S_width,
-        3.55, 3.85,
-        3.45, 3.95,
+        3.58, 3.85,
+        3.57, 4.25,
         0.040,
         0.150,
+        1000,
         c,
         label
     );
@@ -372,9 +379,10 @@ void resolution_extraction()
         upsilon1S_mass,
         upsilon1S_width,
         9.20, 9.70,
-        9.00, 9.90,
+        9.20, 9.7,
         0.080,
         0.250,
+        1000,
         c,
         label
     );
@@ -385,10 +393,11 @@ void resolution_extraction()
         "#Upsilon(2S)",
         upsilon2S_mass,
         upsilon2S_width,
-        9.85, 10.20,
-        9.70, 10.35,
+        9.85, 10.170,
+        9.8, 10.21,
         0.080,
         0.250,
+        1000,
         c,
         label
     );
@@ -400,9 +409,10 @@ void resolution_extraction()
         upsilon3S_mass,
         upsilon3S_width,
         10.20, 10.50,
-        10.05, 10.65,
+        10.15, 10.65,
         0.080,
         0.250,
+        1000,
         c,
         label
     );
@@ -414,9 +424,10 @@ void resolution_extraction()
         z_mass,
         z_width,
         80.0, 100.0,
-        60.0, 120.0,
+        57.0, 123.0,
         1.5,
         5.0,
+        1000,
         c,
         label
     );
