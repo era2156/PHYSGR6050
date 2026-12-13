@@ -10,6 +10,12 @@
 #include "TLegend.h"
 #include "TMath.h"
 
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <iostream>
+#include "TFitResult.h"
+#include "TFitResultPtr.h"
 
 using namespace ROOT::VecOps;
 
@@ -75,6 +81,7 @@ double relBWGaussianConvolution(double m, double M, const double xmin, const dou
     return integral;
 }
 
+
 // Fixed-width convolution fit for one resonance
 // TF1 parameters:
 // [0] = normalization
@@ -102,10 +109,14 @@ TF1* fitFixedWidth(
     TLatex& label
 )
 {
-    // Number of integration steps.
-    // The transformed integration variable resolves narrow widths.
+    // Expand integration limits to include the fit range and Gaussian tails.
+    // The lower integration limit must remain physically nonnegative.
+
+    const double actualIntegrationMin = std::max(0.0, std::min(integrationMin, fitMin - 8.0*maximumSigma));
+    const double actualIntegrationMax = std::max(integrationMax, fitMax + 8.0*maximumSigma);
 
     // Construct convolution fit function
+
     TF1* fit = new TF1(
         fitName,
 
@@ -114,8 +125,8 @@ TF1* fitFixedWidth(
             double convolution = relBWGaussianConvolution(
                 x[0],
                 p[1],
-                integrationMin,
-                integrationMax,
+                actualIntegrationMin,
+                actualIntegrationMax,
                 pdgWidth,
                 p[2],
                 N
@@ -134,12 +145,23 @@ TF1* fitFixedWidth(
 
     // set parameters
     fit->SetParameters(hist->GetMaximum(),pdgMass,initialSigma,0.0,0.0,0.0);
-    double massRange = 0.5 * (fitMax - fitMin);
-    fit->SetParLimits(1,pdgMass - massRange,pdgMass + massRange);
-    fit->SetParLimits(2, 0.00005, maximumSigma);
+
+    // constrain fitted mass around PDG mass
+    double massRange = std::min(0.25*(fitMax-fitMin),std::max(3.0*initialSigma,0.002));
+
+    fit->SetParLimits(0,0.0,1.0e12);
+    fit->SetParLimits(1,pdgMass-massRange,pdgMass+massRange);
+    fit->SetParLimits(2,std::max(1.0e-6,0.01*pdgWidth),maximumSigma);
+
     fit->SetLineColor(kRed);
     fit->SetLineWidth(2);
-    hist->Fit(fit, "R");
+    fit->SetNpx(1000);
+
+    // fit and retrieve convergence information
+    TFitResultPtr fitResult = hist->Fit(fit,"RS");
+
+    int fitStatus = fitResult;
+    int covarianceStatus = fitResult.Get() ? fitResult->CovMatrixStatus() : 0;
 
     // extract fitted quantities
     double fittedMass = fit->GetParameter(1);
@@ -150,34 +172,59 @@ TF1* fitFixedWidth(
     int ndf = fit->GetNDF();
     double chi2ndf = (ndf > 0) ? chi2 / ndf : 0.0;
 
+    // check whether fit converged
+    if (fitStatus != 0 || covarianceStatus < 2)
+    {
+        std::cout << "\nWARNING: " << resonanceLabel << " fit may be unreliable.\n";
+        std::cout << "Fit status: " << fitStatus << "\n";
+        std::cout << "Covariance matrix status: " << covarianceStatus << "\n";
+    }
+
+    // check whether parameters reached their limits
+    if (resolution <= 1.01*std::max(1.0e-6,0.01*pdgWidth) ||
+        resolution >= 0.99*maximumSigma)
+    {
+        std::cout << "WARNING: detector resolution is close to a parameter limit.\n";
+    }
+
     canvas->Clear();
     canvas->SetLogx(0);
     canvas->SetLogy(0);
+
     hist->GetXaxis()->SetTitle("m_{#mu#mu} (GeV)");
     hist->GetYaxis()->SetTitle("Events");
     hist->GetXaxis()->SetTitleSize(0.04);
     hist->GetYaxis()->SetTitleSize(0.04);
+
     hist->Draw("E");
     fit->Draw("SAME");
 
-    TLegend* legend = new TLegend(0.55, 0.65, 0.89, 0.88);
+    TLegend* legend = new TLegend(0.53, 0.61, 0.89, 0.87);
     legend->SetBorderSize(0);
     legend->SetFillStyle(0);
-    legend->SetTextSize(0.027);
+    legend->SetTextSize(0.025);
+
     legend->AddEntry(hist, "CMS Data", "lep");
-    legend->AddEntry(fit, "BW #otimes Gaussian", "l");
-    legend->AddEntry((TObject*)nullptr,Form("#Gamma_{PDG} = %.6f GeV", pdgWidth),"");
-    legend->AddEntry((TObject*)nullptr,Form("m = %.5f #pm %.5f GeV", fittedMass, fittedMassError),"");
-    legend->AddEntry((TObject*)nullptr,Form("#sigma_{det} = %.5f #pm %.5f GeV",resolution, resolutionError),"");
-    legend->AddEntry((TObject*)nullptr,Form("#chi^{2}/ndf = %.2f/%d", chi2, ndf),"");
-    legend->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f", chi2/ndf), "");
+    legend->AddEntry(fit, "Fixed-width BW #otimes Gaussian", "l");
+
+    legend->AddEntry((TObject*)nullptr,Form("M_{PDG} = %.5f GeV",pdgMass),"");
+    legend->AddEntry((TObject*)nullptr,Form("#Gamma_{PDG} = %.6f GeV (fixed)",pdgWidth),"");
+    legend->AddEntry((TObject*)nullptr,Form("M = %.5f #pm %.5f GeV",fittedMass,fittedMassError),"");
+    legend->AddEntry((TObject*)nullptr,Form("#sigma_{det} = %.5f #pm %.5f GeV",resolution,resolutionError),"");
+    legend->AddEntry((TObject*)nullptr,Form("#chi^{2}/ndf = %.2f/%d",chi2,ndf),"");
+    legend->AddEntry((TObject*)nullptr,Form("#chi^{2}/ndf = %.2f",chi2ndf),"");
+
     legend->Draw();
+
     label.SetNDC(true);
     label.SetTextAlign(11);
     label.SetTextSize(0.025);
     label.DrawLatex(0.10,0.92,"#bf{CMS 2012 DoubleMuParked}");
+
     label.SetTextAlign(31);
     label.DrawLatex(0.90,0.92,"#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
+
+    canvas->Update();
 
     std::string filename = std::string("Fixed Width Fits/") + fitName + "_fixed_width.pdf";
     canvas->SaveAs(filename.c_str());
@@ -185,10 +232,10 @@ TF1* fitFixedWidth(
     // print results
     std::cout << "\n========================================\n";
     std::cout << resonanceLabel << " fixed-width fit\n";
-    std::cout << "========================================\n";
+    std::cout << "==================================x======\n";
 
     std::cout << "PDG mass:       " << pdgMass << " GeV\n";
-    std::cout << "PDG width:      " << pdgWidth << " GeV\n";
+    std::cout << "PDG width:      " << pdgWidth << " GeV (fixed)\n";
 
     std::cout << "Fitted mass:    "
               << fittedMass << " +/- "
@@ -199,14 +246,18 @@ TF1* fitFixedWidth(
               << resolutionError << " GeV\n";
 
     std::cout << "Detector FWHM:  "
-              << 2.355 * resolution << " GeV\n";
+              << 2.355*resolution << " GeV\n";
 
     std::cout << "Chi2/NDF:       "
               << chi2 << "/" << ndf
               << " = " << chi2ndf << "\n";
 
+    std::cout << "Fit status:     " << fitStatus << "\n";
+    std::cout << "Covariance:     " << covarianceStatus << "\n";
+
     return fit;
 }
+
 
 
 // ============================================================
@@ -225,9 +276,9 @@ void resolution_extraction()
 
     // histograms
     auto h_eta = df_mass.Histo1D({"eta", "#eta; m_{#mu#mu} (GeV); Events", 280, 0.48, 0.62},"Dimuon_mass");
-    auto h_rho = df_mass.Histo1D({"rho", "#rho; m_{#mu#mu} (GeV); Events", 450, 0.72, 0.84},"Dimuon_mass");
-    auto h_omega = df_mass.Histo1D({"omega", "#omega; m_{#mu#mu} (GeV); Events", 240, 0.72, 0.84},"Dimuon_mass");
-    auto h_phi = df_mass.Histo1D({"phi", "#phi; m_{#mu#mu} (GeV); Events", 240, 0.99, 1.05},"Dimuon_mass");
+    auto h_rho = df_mass.Histo1D({"rho", "#rho; m_{#mu#mu} (GeV); Events", 500, 0.50, 1.00},"Dimuon_mass");    
+    auto h_omega = df_mass.Histo1D({"omega", "#rho,#omega; m_{#mu#mu} (GeV); Events", 240, 0.72, 0.84},"Dimuon_mass");
+    auto h_phi = df_mass.Histo1D({"phi", "#phi; m_{#mu#mu} (GeV); Events", 480, 0.90, 1.14},"Dimuon_mass");
     auto h_jpsi = df_mass.Histo1D({"jpsi", "J/#psi; m_{#mu#mu} (GeV); Events", 400, 2.950, 3.250},"Dimuon_mass");
     auto h_psi2S = df_mass.Histo1D({"psi2S", "#psi'; m_{#mu#mu} (GeV); Events", 300, 3.58, 3.85},"Dimuon_mass");
     auto h_upsilon1S = df_mass.Histo1D({"upsilon1S", "Y(1S); m_{#mu#mu} (GeV); Events", 250, 9.20, 9.70},"Dimuon_mass");
@@ -303,11 +354,11 @@ void resolution_extraction()
         "#rho",
         rho_mass,
         rho_width,
-        0.72, 0.84,
-        0.7, 0.84,
-        0.020,
+        0.50, 1.00,
+        0.30, 1.20,
+        0.040,
         0.150,
-        500,
+        4000,
         c,
         label
     );
@@ -333,10 +384,10 @@ void resolution_extraction()
         "#phi",
         phi_mass,
         phi_width,
-        0.99, 1.05,
-        0.95, 1.10,
-        0.010,
-        0.050,
+        0.90, 1.14,
+        0.75, 1.30,
+        0.025,
+        0.080,
         1000,
         c,
         label

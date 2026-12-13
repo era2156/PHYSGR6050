@@ -33,10 +33,8 @@ float invariantmass(const RVec<float>& pt, const RVec<float>& eta, const RVec<fl
 
 // relativistic Gaussian Breit-Wigner convolution 
 // args: independent variable m, Breit-Wigner peak position M, Breit-Wigner intrinsic width, Gaussianresolution
-double relBWGaussianConvolution(double m, double M, const double xmin, const double xmax, double Gamma,double sigma)
+double relBWGaussianConvolution(double m, double M, const double xmin, const double xmax, double Gamma, double sigma, const int N)
 {
-    // number of integration steps (must be even)
-    const int N = 1000;
 
     // integration step size
     const double h = (xmax - xmin) / N;
@@ -163,11 +161,11 @@ WidthScanPoint fitAtFixedWidth(TH1D* hist, const WidthScanConfig& cfg, double ga
     {
         point.chi2ndf = point.chi2 / point.ndf;
     }
-    else 
-    {
-        point.chi2ndf = std::numeric_limits<double>::quiet_NaN();
-    }
-    point.fitStatus = static_cast<int>(result);
+    // else 
+    // {
+    //     point.chi2ndf = std::numeric_limits<double>::quiet_NaN();
+    // }
+    // point.fitStatus = static_cast<int>(result);
 
     delete fit;
     return point;
@@ -338,7 +336,7 @@ void scan_fixed_widths()
         600, 2.9, 3.3, 2.8, 3.4,
         0.0000926, 0.00001, 0.020,
         3.096900, 3.05, 3.15,
-        0.030, 0.001, 0.15, 400
+        0.030, 0.001, 0.15, 100000
     };
     const WidthScanConfig zCfg = 
     {
