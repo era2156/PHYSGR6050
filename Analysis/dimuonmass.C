@@ -123,7 +123,7 @@ void dimuonmass()
     auto hist = df_mass.Histo1D({"", "", bins, low, up},"Dimuon_mass");
     auto h_upsilon = df_mass.Histo1D({"Upsilon", "", 600, 8.0, 12.0},"Dimuon_mass");
     auto h_jpsi = df_mass.Histo1D({"Jpsi", "J/#psi; m_{#mu#mu} (GeV); Events", 600, 2.9, 3.3},"Dimuon_mass");
-    auto h_z = df_mass.Histo1D({"z", "Z; m_{#mu#mu} (GeV); Events", 1000, 80.0, 100.0},"Dimuon_mass");
+    auto h_z = df_mass.Histo1D({"z", "Z; m_{#mu#mu} (GeV); Events", 1000, 80.0, 102.0},"Dimuon_mass");
     auto h_rho = df_mass.Histo1D({"rho", "#rho; m_{#mu#mu} (GeV); Events", 500, 0.72, 0.84},"Dimuon_mass");
     auto h_omega = df_mass.Histo1D({"omega", "#rho,#omega; m_{#mu#mu} (GeV); Events", 500, 0.72, 0.84},"Dimuon_mass");
 
@@ -204,6 +204,40 @@ void dimuonmass()
     label.DrawLatex(0.90, 0.92, "#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
     c->SaveAs("dimuonSpectrum_Upsilon.pdf");
 
+
+
+    // pdg values
+
+    const double eta_mass = 0.547862;
+    const double eta_width = 0.00000131;
+
+    const double rho_mass = 0.77526;
+    const double rho_width = 0.1491;
+
+    const double omega_mass = 0.78266;
+    const double omega_width = 0.00849;
+
+    const double phi_mass = 1.019461;
+    const double phi_width = 0.004249;
+
+    const double jpsi_mass = 3.096900;
+    const double jpsi_width = 0.0000926;
+
+    const double psi2S_mass = 3.68610;
+    const double psi2S_width = 0.000296;
+
+    const double upsilon1S_mass = 9.46030;
+    const double upsilon1S_width = 0.00005402;
+
+    const double upsilon2S_mass = 10.0234;
+    const double upsilon2S_width = 0.00003198;
+
+    const double upsilon3S_mass = 10.3552;
+    const double upsilon3S_width = 0.00002032;
+
+    const double z_mass = 91.1876;
+    const double z_width = 2.4952;
+
     // ============================================================
     // Rho meson: Breit-Wigner fit and convolution
     // ============================================================
@@ -267,6 +301,8 @@ void dimuonmass()
     leg_rho->SetBorderSize(0);
     leg_rho->SetFillStyle(0);
     leg_rho->SetTextSize(0.025);
+    leg_rho->AddEntry((TObject*)nullptr,Form("  m_{#rho,PDG} = %.4f GeV", rho_mass), "");
+    leg_rho->AddEntry((TObject*)nullptr,Form("  #Gamma_{#rho,PDG} = %.4f GeV", rho_width), "");
     leg_rho->AddEntry(h_rho.GetPtr(), "CMS Data", "lep");
     leg_rho->AddEntry(fit_rho, "Breit-Wigner", "l");
     leg_rho->AddEntry((TObject*)nullptr,Form("  #mu_{#rho} = %.4f GeV", rho_bw_mass), "");
@@ -278,7 +314,7 @@ void dimuonmass()
     leg_rho->AddEntry((TObject*)nullptr,Form("  m_{#rho} = %.4f GeV", rho_bw_conv_mass), "");
     leg_rho->AddEntry((TObject*)nullptr,Form("  #Gamma_{#rho} = %.4f GeV", rho_bw_conv_width), "");
     leg_rho->AddEntry((TObject*)nullptr,Form("  #sigma_{det} = %.4f GeV",rho_bw_conv_resolution), "");
-    leg_rho->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f/%d", rho_conv_chi2, rho_conv_ndf), "");
+    //leg_rho->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f/%d", rho_conv_chi2, rho_conv_ndf), "");
     leg_rho->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f", rho_conv_chi2ndf), "");
     leg_rho->Draw();
     label.SetNDC(true);
@@ -357,6 +393,10 @@ void dimuonmass()
     leg_omega->SetBorderSize(0);
     leg_omega->SetFillStyle(0);
     leg_omega->SetTextSize(0.025);
+    // leg_omega->AddEntry((TObject*)nullptr,Form("  m_{#rho,PDG} = %.4f GeV", rho_mass), "");
+    // leg_omega->AddEntry((TObject*)nullptr,Form("  #Gamma_{#rho,PDG} = %.4f GeV", rho_width), "");
+    // leg_omega->AddEntry((TObject*)nullptr,Form("  m_{#omega,PDG} = %.4f GeV", omega_mass), "");
+    // leg_omega->AddEntry((TObject*)nullptr,Form("  #Gamma_{#omgea,PDG} = %.4f GeV", omega_width), "");
     leg_omega->AddEntry(h_omega.GetPtr(), "CMS Data", "lep");
     leg_omega->AddEntry(fit_omega, "Breit-Wigner", "l");
     leg_omega->AddEntry((TObject*)nullptr,Form("  M = %.4f #pm %.4f GeV", omega_bw_mass, omega_bw_mass_err), "");
@@ -366,13 +406,17 @@ void dimuonmass()
     leg_omega->AddEntry(fit_omega_bwconv, "BW #otimes Gaussian", "l");
     leg_omega->AddEntry((TObject*)nullptr,Form("  M = %.4f #pm %.4f GeV", omega_bw_conv_mass, omega_bw_conv_mass_err), "");
     leg_omega->AddEntry((TObject*)nullptr,Form("  #Gamma = %.4f #pm %.4f GeV", omega_bw_conv_width, omega_bw_conv_width_err), "");
-    leg_omega->AddEntry((TObject*)nullptr,Form("  #sigma_{det} = %.4f #pm %.4f GeV",omega_bw_conv_resolution, omega_bw_conv_resolution_err), "");
-    leg_omega->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f/%d", omega_conv_chi2, omega_conv_ndf), "");
+    leg_omega->AddEntry((TObject*)nullptr,Form("  #sigma_{det} = %.4f #pm %.4f GeV", omega_bw_conv_resolution, omega_bw_conv_resolution_err), "");
+    //leg_omega->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f/%d", omega_conv_chi2, omega_conv_ndf), "");
     leg_omega->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f", omega_conv_chi2ndf), "");
     leg_omega->Draw();
     label.SetNDC(true);
     label.SetTextAlign(11);
     label.SetTextSize(0.025);
+    label.DrawLatex(0.14, 0.82, Form("PDG #rho mass = %.4f GeV", rho_mass));
+    label.DrawLatex(0.14, 0.78, Form("PDG #rho width = %.4f GeV", rho_width));
+    label.DrawLatex(0.14, 0.72, Form("PDG #omega mass = %.4f GeV", omega_mass));
+    label.DrawLatex(0.14, 0.68, Form("PDG #omega width = %.4f GeV", omega_width));
     label.DrawLatex(0.10, 0.92, "#bf{CMS 2012 DoubleMuParked}");
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.92,"#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
@@ -440,10 +484,12 @@ void dimuonmass()
     h_jpsi->Draw("E");
     fit_jpsi_gauss->Draw("SAME");
     fit_jpsi_bwconv->Draw("SAME");
-    TLegend *leg_jpsi = new TLegend(0.57, 0.48, 0.89, 0.85);
+    TLegend *leg_jpsi = new TLegend(0.55, 0.48, 0.89, 0.85);
     leg_jpsi->SetBorderSize(0);
     leg_jpsi->SetFillStyle(0);
     leg_jpsi->SetTextSize(0.025);
+    //leg_jpsi->AddEntry((TObject*)nullptr,Form("  m_{J/#psi,PDG} = %.4f GeV", jpsi_mass), "");
+    //leg_jpsi->AddEntry((TObject*)nullptr,Form("  #Gamma_{J/#psi,PDG} = %.4f GeV", jpsi_width), "");
     leg_jpsi->AddEntry(h_jpsi.GetPtr(), "CMS Data", "lep");
     leg_jpsi->AddEntry(fit_jpsi_gauss, "Gaussian", "l");
     leg_jpsi->AddEntry((TObject*)nullptr,Form("  #mu_{J/#psi} = %.4f GeV", jpsi_gauss_mean), "");
@@ -455,12 +501,14 @@ void dimuonmass()
     leg_jpsi->AddEntry((TObject*)nullptr,Form("  M_{J/#psi} = %.4f #pm %.4f GeV", jpsi_bw_mass, jpsi_bw_mass_err), "");
     leg_jpsi->AddEntry((TObject*)nullptr,Form("  #Gamma_{J/#psi} = %.4f #pm %.4f GeV", jpsi_bw_width, jpsi_bw_width_err), "");
     leg_jpsi->AddEntry((TObject*)nullptr,Form("  #sigma_{det} = %.4f #pm %.4f GeV",jpsi_bw_resolution, jpsi_bw_resolution_err), ""); 
-    leg_jpsi->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f/%d", jpsi_bwconv_chi2, jpsi_bwconv_ndf), "");
+    //leg_jpsi->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f/%d", jpsi_bwconv_chi2, jpsi_bwconv_ndf), "");
     leg_jpsi->AddEntry((TObject*)nullptr,Form("  #chi^{2}/ndf = %.2f", jpsi_conv_chi2ndf), "");
     leg_jpsi->Draw();
     label.SetNDC(true);
     label.SetTextAlign(11);
     label.SetTextSize(0.025);
+    label.DrawLatex(0.14, 0.82, Form("PDG J/#psi mass = %.4f GeV", jpsi_mass));
+    label.DrawLatex(0.14, 0.78, Form("PDG J/#psi width = %.4f GeV", jpsi_width));
     label.DrawLatex(0.10, 0.92, "#bf{CMS 2012 DoubleMuParked}");
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.92,"#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
@@ -479,7 +527,7 @@ void dimuonmass()
     h_z->GetYaxis()->SetTitleSize(0.04);
 
     // gaussian signal + quadratic background
-    TF1 *fit_z_gauss = new TF1("fit_z_gauss","[0]*exp(-pow(x-[1],2)/(2*pow([2],2))) + [3] + [4]*x + [5]*x*x",80.0, 100.0);
+    TF1 *fit_z_gauss = new TF1("fit_z_gauss","[0]*exp(-pow(x-[1],2)/(2*pow([2],2))) + [3] + [4]*x + [5]*x*x",80.0, 102.0);
     fit_z_gauss->SetParameters(h_z->GetMaximum(),91.2,2.0,0.0,0.0,0.0);
     fit_z_gauss->SetLineColor(kBlue);
     fit_z_gauss->SetLineWidth(2);
@@ -496,7 +544,7 @@ void dimuonmass()
             return p[0]*convolution + p[4] + p[5]*x[0] + p[6]*x[0]*x[0];    
         },
 
-        80.0, 100.0, 7
+        80.0, 102.0, 7
     );
     fit_z_bwconv->SetParameters(1000.0, 91.2, 2.495, 1.5, 0.0,  0.0, 0.0);
     fit_z_bwconv->SetParLimits(1, 85.0, 97.0);
@@ -533,6 +581,8 @@ void dimuonmass()
     leg_z->SetBorderSize(0);
     leg_z->SetFillStyle(0);
     leg_z->SetTextSize(0.025);
+    //leg_z->AddEntry((TObject*)nullptr,Form("  m_{Z,PDG} = %.4f GeV", z_mass), "");
+    //leg_z->AddEntry((TObject*)nullptr,Form("  #Gamma_{Z,PDG} = %.4f GeV", z_width), "");
     leg_z->AddEntry(h_z.GetPtr(), "CMS Data", "lep");
     leg_z->AddEntry(fit_z_gauss, "Gaussian", "l");
     leg_z->AddEntry((TObject*)nullptr,Form("  #mu_{Z} = %.4f #pm %.4f GeV", z_gauss_mean, z_gauss_mean_err), "");
@@ -549,6 +599,8 @@ void dimuonmass()
     label.SetNDC(true);
     label.SetTextAlign(11);
     label.SetTextSize(0.025);
+    label.DrawLatex(0.14, 0.82, Form("PDG Z mass = %.4f GeV", z_mass));
+    label.DrawLatex(0.14, 0.78, Form("PDG Z width = %.4f GeV", z_width));
     label.DrawLatex(0.10, 0.92, "#bf{CMS 2012 DoubleMuParked}");
     label.SetTextAlign(31);
     label.DrawLatex(0.90, 0.92,"#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");

@@ -11,6 +11,16 @@
 #include "TMath.h"
 #include <vector>
 #include <string>
+#include "TGraph.h"
+#include "TMultiGraph.h"
+#include "TLine.h"
+#include "TFitResult.h"
+#include "TFitResultPtr.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <iomanip>
+#include <iostream>
 
 
 using namespace ROOT::VecOps;
@@ -161,11 +171,11 @@ WidthScanPoint fitAtFixedWidth(TH1D* hist, const WidthScanConfig& cfg, double ga
     {
         point.chi2ndf = point.chi2 / point.ndf;
     }
-    // else 
-    // {
-    //     point.chi2ndf = std::numeric_limits<double>::quiet_NaN();
-    // }
-    // point.fitStatus = static_cast<int>(result);
+    else 
+    {
+        point.chi2ndf = std::numeric_limits<double>::quiet_NaN();
+    }
+    point.fitStatus = static_cast<int>(result);
 
     delete fit;
     return point;
@@ -194,7 +204,8 @@ std::vector<double> sampleWidths(double low, double high, double pdgWidth, int n
 void runWidthScan(TH1D* hist, const WidthScanConfig& cfg)
 {
     // generate sample widths in PDG region
-    const std::vector<double> widths = sampleWidths(cfg.scanLow, cfg.scanHigh, cfg.pdgWidth, 41);
+    const int nScanPoints = (cfg.name == "Jpsi") ? 15 : 41;
+    const std::vector<double> widths = sampleWidths(cfg.scanLow, cfg.scanHigh, cfg.pdgWidth, nScanPoints);
     std::vector<WidthScanPoint> points;
     points.reserve(widths.size());
 
@@ -212,86 +223,217 @@ void runWidthScan(TH1D* hist, const WidthScanConfig& cfg)
             << " (chi2=" << p.chi2 << ", NDF=" << p.ndf
             << ", fit status=" << p.fitStatus << ")\n";
     }
- 
-    //  graph of chi-squared/NDF versus fixed intrinsic width
-    TGraph* graph = new TGraph();
+    
+    // ============================================================
+    // Graph of chi-squared/NDF versus fixed intrinsic width
+    // ============================================================
 
-    graph->SetName((cfg.name + "_chi2ndf_vs_width").c_str());
-    graph->SetTitle((cfg.title +";Fixed intrinsic width #Gamma (GeV);#chi^{2}/NDF").c_str());
+    // Separate successfully converged fits from unsuccessful fits
+    TGraph* successfulGraph = new TGraph();
+    TGraph* failedGraph = new TGraph();
+    successfulGraph->SetName((cfg.name + "_successful_scan").c_str());
+    failedGraph->SetName((cfg.name + "_failed_scan").c_str());
+    int successfulPoint = 0;
+    int failedPoint = 0;
 
-    int graphPoint = 0;
+    // Vertical axis range is set by GOOD fits only
+    double graphYMin = std::numeric_limits<double>::infinity();
+    double graphYMax = -std::numeric_limits<double>::infinity();
+    // range of all finite points (used only as a fallback)
+    double allYMin = std::numeric_limits<double>::infinity();
+    double allYMax = -std::numeric_limits<double>::infinity();
+
     for (const auto& p : points)
     {
-        // only include successful fits with valid chi-squared values
-        if (p.fitStatus == 0 && std::isfinite(p.chi2ndf))
+        if (!(p.ndf > 0.0 && std::isfinite(p.chi2ndf))) continue;
+
+        allYMin = std::min(allYMin, p.chi2ndf);
+        allYMax = std::max(allYMax, p.chi2ndf);
+
+        if (p.fitStatus == 0)
         {
-            graph->SetPoint(graphPoint, p.gamma, p.chi2ndf);
-            ++graphPoint;
+            successfulGraph->SetPoint(successfulPoint, p.gamma, p.chi2ndf);
+            ++successfulPoint;
+            graphYMin = std::min(graphYMin, p.chi2ndf);
+            graphYMax = std::max(graphYMax, p.chi2ndf);
+        }
+        else
+        {
+            failedGraph->SetPoint(failedPoint, p.gamma, p.chi2ndf);
+            ++failedPoint;
         }
     }
 
-    graph->SetLineWidth(2);
-    graph->SetLineColor(kBlue + 1);
-    graph->SetMarkerStyle(20);
-    graph->SetMarkerSize(0.75);
-    graph->SetMarkerColor(kBlue + 1);
+    // fallback: with no good fits, use all points so the plot isn't empty
+    if (successfulPoint == 0)
+    {
+        graphYMin = allYMin;
+        graphYMax = allYMax;
+    }
 
-    // find the minimum chi-squared/NDF
+    successfulGraph->SetLineWidth(2);
+    successfulGraph->SetLineColor(kBlue + 1);
+    successfulGraph->SetMarkerStyle(20);
+    successfulGraph->SetMarkerSize(0.85);
+    successfulGraph->SetMarkerColor(kBlue + 1);
+
+    failedGraph->SetLineWidth(1);
+    failedGraph->SetLineColor(kRed + 1);
+    failedGraph->SetMarkerStyle(24);
+    failedGraph->SetMarkerSize(0.85);
+    failedGraph->SetMarkerColor(kRed + 1);
+
+
+    // Find minimum chi-squared/NDF among successful fits only
     double minChi2Ndf = std::numeric_limits<double>::infinity();
     double bestGamma = cfg.pdgWidth;
+
     for (const auto& p : points)
     {
-        if (p.fitStatus == 0 && std::isfinite(p.chi2ndf) && p.chi2ndf < minChi2Ndf)
+        if (p.fitStatus == 0 && p.ndf > 0.0 &&
+            std::isfinite(p.chi2ndf) && p.chi2ndf < minChi2Ndf)
         {
             minChi2Ndf = p.chi2ndf;
             bestGamma = p.gamma;
         }
     }
 
+
+    // Create canvas
     TCanvas* canvas = new TCanvas((cfg.name + "_widthScanCanvas").c_str(),cfg.title.c_str(), 900, 650);
     canvas->SetLeftMargin(0.13);
     canvas->SetBottomMargin(0.13);
-    graph->Draw("ALP");
-    graph->GetXaxis()->SetTitleSize(0.045);
-    graph->GetYaxis()->SetTitleSize(0.045);
-    graph->GetXaxis()->SetLabelSize(0.04);
-    graph->GetYaxis()->SetLabelSize(0.04);
-    const double yMin = graph->GetYaxis()->GetXmin();
-    const double yMax = graph->GetYaxis()->GetXmax();
-    TLine* pdgLine = new TLine(cfg.pdgWidth, yMin, cfg.pdgWidth, yMax);
-    pdgLine->SetLineColor(kRed + 1);
-    pdgLine->SetLineStyle(2);
-    pdgLine->SetLineWidth(2);
-    pdgLine->Draw("SAME");
-    TLegend* legend = new TLegend(0.56, 0.76, 0.88, 0.88);
-    legend->SetBorderSize(0);
-    legend->SetFillStyle(0);
-    legend->AddEntry(graph, "Fixed-width fit scan", "lp");
-    legend->AddEntry(pdgLine, "PDG width", "l");
-    legend->Draw();
-    TLatex label;
-    label.SetNDC(true);
-    label.SetTextFont(42);
-    label.SetTextSize(0.032);
-    label.DrawLatex(0.14, 0.92, "CMS 2012 DoubleMuParked");
-    label.DrawLatex(0.14, 0.86,Form("PDG #Gamma = %.6g GeV", cfg.pdgWidth));
+    canvas->SetTopMargin(0.20);
+    canvas->SetRightMargin(0.05);
+
+    if (successfulPoint + failedPoint > 0)
+    {
+        // Draw all finite points, distinguishing successful from failed fits
+        TMultiGraph* multiGraph = new TMultiGraph();
+
+        multiGraph->SetTitle((cfg.title + ";Fixed intrinsic width #Gamma (GeV);#chi^{2}/NDF").c_str());
+
+        if (successfulPoint > 0)
+        {
+            multiGraph->Add(successfulGraph, "LP");
+        }
+
+        if (failedPoint > 0)
+        {
+            multiGraph->Add(failedGraph, "P");
+        }
+
+        // Vertical range set by the good fits; failed points above it are clipped
+        double yPadding = 0.20 * (graphYMax - graphYMin);
+        if (yPadding <= 0.0)
+        {
+            yPadding = 0.1 * std::max(1.0, std::abs(graphYMax));
+        }
+
+        multiGraph->SetMinimum(std::max(0.0, graphYMin - yPadding));
+        multiGraph->SetMaximum(graphYMax + yPadding);
+
+        multiGraph->Draw("A");
+
+        multiGraph->GetXaxis()->SetLimits(cfg.scanLow, cfg.scanHigh);
+        multiGraph->GetXaxis()->SetTitleSize(0.045);
+        multiGraph->GetYaxis()->SetTitleSize(0.045);
+        multiGraph->GetXaxis()->SetLabelSize(0.04);
+        multiGraph->GetYaxis()->SetLabelSize(0.04);
+        multiGraph->GetYaxis()->SetTitleOffset(1.2);
+
+        // PDG intrinsic width
+        double yMin = multiGraph->GetYaxis()->GetXmin();
+        double yMax = multiGraph->GetYaxis()->GetXmax();
+
+        TLine* pdgLine = new TLine(cfg.pdgWidth, yMin, cfg.pdgWidth, yMax);
+        pdgLine->SetLineColor(kGreen + 2);
+        pdgLine->SetLineStyle(2);
+        pdgLine->SetLineWidth(2);
+        pdgLine->Draw("SAME");
+
+        // Legend (above the frame, below the "Minimum" text)
+        TLegend* legend = new TLegend(0.70, 0.865, 0.95, 0.975);
+        legend->SetNColumns(1);
+        legend->SetBorderSize(0);
+        legend->SetFillStyle(0);
+        legend->SetTextFont(42);
+        legend->SetTextSize(0.025);
+        legend->SetMargin(0.20);
+
+        if (successfulPoint > 0)
+        {
+            legend->AddEntry(successfulGraph, "Successful fits", "lp");
+        }
+
+        if (failedPoint > 0)
+        {
+            legend->AddEntry(failedGraph, "Unsuccessful fits", "p");
+        }
+
+        legend->AddEntry(pdgLine, "PDG width", "l");
+        legend->Draw();
+
+        // Plot title and annotations
+        TLatex label;
+        label.SetNDC(true);
+        label.SetTextFont(42);
+        label.SetTextAlign(11);
+
+        // Main title
+        label.SetTextSize(0.030);
+        label.DrawLatex(0.13, 0.955, cfg.title.c_str());
+
+        // Dataset information
+        label.SetTextSize(0.027);
+        label.DrawLatex(0.13, 0.915, "CMS 2012 DoubleMuParked");
+
+        // Minimum chi-squared result
+        if (std::isfinite(minChi2Ndf))
+        {
+            label.DrawLatex(
+                0.13, 0.875,
+                Form("Minimum: #Gamma = %.4g GeV,  #chi^{2}/NDF = %.3f",
+                    bestGamma, minChi2Ndf));
+        }
+        else
+        {
+            label.DrawLatex(
+                0.13, 0.875,
+                "No successfully converged fits");
+        }
+
+        canvas->SaveAs(("widthScan_" + cfg.name + ".pdf").c_str());
+    }
+    else
+    {
+        std::cout << "No finite chi-squared values for " << cfg.name
+                  << ". Cannot draw scan graph." << std::endl;
+
+        TLatex label;
+        label.SetNDC(true);
+        label.DrawLatex(0.2, 0.5, "No finite fit results");
+        canvas->SaveAs(("widthScan_" + cfg.name + ".pdf").c_str());
+    }
+
+
+    std::cout << "Successful fits: " << successfulPoint << std::endl;
+    std::cout << "Unsuccessful fits: " << failedPoint << std::endl;
 
     if (std::isfinite(minChi2Ndf))
     {
-        label.DrawLatex(0.14, 0.81,Form("Minimum: #Gamma = %.6g GeV, #chi^{2}/NDF = %.3f",bestGamma, minChi2Ndf));
+        std::cout << "Best successful scan point for " << cfg.name
+                  << ": Gamma = " << std::setprecision(8) << bestGamma
+                  << " GeV, chi2/NDF = " << minChi2Ndf << "\n";
+    }
+    else
+    {
+        std::cout << "No successful scan point for " << cfg.name << "\n";
     }
 
-    canvas->SaveAs(("widthScan_" + cfg.name + ".pdf").c_str());
+    std::cout << "Saved widthScan_" << cfg.name << ".pdf\n";
 
-    std::cout << "Best successful scan point for " << cfg.name
-        << ": Gamma = " << std::setprecision(8) << bestGamma
-        << " GeV, chi2/NDF = " << minChi2Ndf << "\n"
-        << "Saved widthScan_" << cfg.name << ".pdf\n";
-
-    delete legend;
-    delete pdgLine;
     delete canvas;
-    delete graph;
 
 }
 
@@ -299,9 +441,9 @@ void scan_fixed_widths()
 {
     ROOT::EnableImplicitMT();
     gStyle->SetOptStat(0);
+    gStyle->SetOptTitle(0);          
     gStyle->SetOptFit(0);
 
-    ROOT::EnableImplicitMT();
     ROOT::RDataFrame df("Events","root://eospublic.cern.ch//eos/opendata/cms/derived-data/AOD2NanoAODOutreachTool/Run2012BC_DoubleMuParked_Muons.root");
     auto df_2mu = df.Filter("nMuon == 2","Events with exactly two reconstructed muons");
     auto df_os = df_2mu.Filter("Muon_charge[0] != Muon_charge[1]","Events with two muons of opposite charge");
@@ -316,7 +458,7 @@ void scan_fixed_widths()
     // generate structs of fit configuration info (PDG widths and intervals)
     const WidthScanConfig rhoCfg = 
     {
-        "Rho", "#rho-width hypothesis in combined #rho/#omega spectrum",
+        "Rho", "#rho width scan (#rho/#omega region)",
         500, 0.72, 0.84, 0.55, 1.00,
         0.1491, 0.10, 0.20,
         0.77526, 0.76, 0.80,
@@ -324,19 +466,11 @@ void scan_fixed_widths()
     };
     const WidthScanConfig omegaCfg = 
     {
-        "Omega", "#omega-width hypothesis in combined #rho/#omega spectrum",
+        "Omega", "#omega width scan (#rho/#omega region)",
         500, 0.72, 0.84, 0.65, 0.95,
         0.00868, 0.003, 0.015,
         0.78266, 0.76, 0.80,
         0.025, 0.001, 0.15, 400
-    };
-    const WidthScanConfig jpsiCfg = 
-    {
-        "Jpsi", "J/#psi fixed intrinsic-width scan",
-        600, 2.9, 3.3, 2.8, 3.4,
-        0.0000926, 0.00001, 0.020,
-        3.096900, 3.05, 3.15,
-        0.030, 0.001, 0.15, 100000
     };
     const WidthScanConfig zCfg = 
     {
@@ -346,10 +480,18 @@ void scan_fixed_widths()
         91.1876, 85.0, 97.0,
         1.5, 0.1, 5.0, 600
     };
+    const WidthScanConfig jpsiCfg = 
+    {
+        "Jpsi", "J/#psi fixed intrinsic-width scan",
+        600, 2.9, 3.3, 2.8, 3.4,
+        0.0000926, 0.00001, 0.020,
+        3.096900, 3.05, 3.15,
+        0.030, 0.001, 0.15, 100000
+    };
+    
 
-    // dereference RDataFrame histograms to get TH1D objects and scan with config info
+    runWidthScan(h_z.GetPtr(), zCfg);
     runWidthScan(h_rhoOmega.GetPtr(), rhoCfg);
     runWidthScan(h_rhoOmega.GetPtr(), omegaCfg);
-    runWidthScan(h_jpsi.GetPtr(), jpsiCfg);
-    runWidthScan(h_z.GetPtr(), zCfg);
+    //runWidthScan(h_jpsi.GetPtr(), jpsiCfg);
 }

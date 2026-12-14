@@ -106,7 +106,8 @@ TF1* fitFixedWidth(
     double maximumSigma,
     int N,
     TCanvas* canvas,
-    TLatex& label
+    TLatex& label,
+    bool drawPlot = true
 )
 {
     // Expand integration limits to include the fit range and Gaussian tails.
@@ -158,7 +159,8 @@ TF1* fitFixedWidth(
     fit->SetNpx(1000);
 
     // fit and retrieve convergence information
-    TFitResultPtr fitResult = hist->Fit(fit,"RS");
+    //TFitResultPtr fitResult = hist->Fit(fit,"RS");
+    TFitResultPtr fitResult = hist->Fit(fit,"RS0");
 
     int fitStatus = fitResult;
     int covarianceStatus = fitResult.Get() ? fitResult->CovMatrixStatus() : 0;
@@ -187,73 +189,78 @@ TF1* fitFixedWidth(
         std::cout << "WARNING: detector resolution is close to a parameter limit.\n";
     }
 
-    canvas->Clear();
-    canvas->SetLogx(0);
-    canvas->SetLogy(0);
+    if (drawPlot)
+    {
+       
 
-    hist->GetXaxis()->SetTitle("m_{#mu#mu} (GeV)");
-    hist->GetYaxis()->SetTitle("Events");
-    hist->GetXaxis()->SetTitleSize(0.04);
-    hist->GetYaxis()->SetTitleSize(0.04);
+        canvas->Clear();
+        canvas->SetLogx(0);
+        canvas->SetLogy(0);
 
-    hist->Draw("E");
-    fit->Draw("SAME");
+        hist->GetXaxis()->SetTitle("m_{#mu#mu} (GeV)");
+        hist->GetYaxis()->SetTitle("Events");
+        hist->GetXaxis()->SetTitleSize(0.04);
+        hist->GetYaxis()->SetTitleSize(0.04);
 
-    TLegend* legend = new TLegend(0.53, 0.61, 0.89, 0.87);
-    legend->SetBorderSize(0);
-    legend->SetFillStyle(0);
-    legend->SetTextSize(0.025);
+        hist->Draw("E");
+        fit->Draw("SAME");
 
-    legend->AddEntry(hist, "CMS Data", "lep");
-    legend->AddEntry(fit, "Fixed-width BW #otimes Gaussian", "l");
+        TLegend* legend = new TLegend(0.53, 0.61, 0.89, 0.87);
+        legend->SetBorderSize(0);
+        legend->SetFillStyle(0);
+        legend->SetTextSize(0.025);
 
-    legend->AddEntry((TObject*)nullptr,Form("M_{PDG} = %.5f GeV",pdgMass),"");
-    legend->AddEntry((TObject*)nullptr,Form("#Gamma_{PDG} = %.6f GeV (fixed)",pdgWidth),"");
-    legend->AddEntry((TObject*)nullptr,Form("M = %.5f #pm %.5f GeV",fittedMass,fittedMassError),"");
-    legend->AddEntry((TObject*)nullptr,Form("#sigma_{det} = %.5f #pm %.5f GeV",resolution,resolutionError),"");
-    legend->AddEntry((TObject*)nullptr,Form("#chi^{2}/ndf = %.2f/%d",chi2,ndf),"");
-    legend->AddEntry((TObject*)nullptr,Form("#chi^{2}/ndf = %.2f",chi2ndf),"");
+        legend->AddEntry(hist, "CMS Data", "lep");
+        legend->AddEntry(fit, "Fixed-width BW #otimes Gaussian", "l");
 
-    legend->Draw();
+        legend->AddEntry((TObject*)nullptr,Form("M_{PDG} = %.5f GeV",pdgMass),"");
+        legend->AddEntry((TObject*)nullptr,Form("#Gamma_{PDG} = %.6f GeV (fixed)",pdgWidth),"");
+        legend->AddEntry((TObject*)nullptr,Form("M = %.5f #pm %.5f GeV",fittedMass,fittedMassError),"");
+        legend->AddEntry((TObject*)nullptr,Form("#sigma_{det} = %.5f #pm %.5f GeV",resolution,resolutionError),"");
+        legend->AddEntry((TObject*)nullptr,Form("#chi^{2}/ndf = %.2f/%d",chi2,ndf),"");
+        legend->AddEntry((TObject*)nullptr,Form("#chi^{2}/ndf = %.2f",chi2ndf),"");
 
-    label.SetNDC(true);
-    label.SetTextAlign(11);
-    label.SetTextSize(0.025);
-    label.DrawLatex(0.10,0.92,"#bf{CMS 2012 DoubleMuParked}");
+        legend->Draw();
 
-    label.SetTextAlign(31);
-    label.DrawLatex(0.90,0.92,"#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
+        label.SetNDC(true);
+        label.SetTextAlign(11);
+        label.SetTextSize(0.025);
+        label.DrawLatex(0.10,0.92,"#bf{CMS 2012 DoubleMuParked}");
 
-    canvas->Update();
+        label.SetTextAlign(31);
+        label.DrawLatex(0.90,0.92,"#sqrt{s} = 8 TeV, L_{int} = 11.6 fb^{-1}");
 
-    std::string filename = std::string("Fixed Width Fits/") + fitName + "_fixed_width.pdf";
-    canvas->SaveAs(filename.c_str());
+        canvas->Update();
 
-    // print results
-    std::cout << "\n========================================\n";
-    std::cout << resonanceLabel << " fixed-width fit\n";
-    std::cout << "==================================x======\n";
+        std::string filename = std::string("Fixed Width Fits/") + fitName + "_fixed_width.pdf";
+        canvas->SaveAs(filename.c_str());
 
-    std::cout << "PDG mass:       " << pdgMass << " GeV\n";
-    std::cout << "PDG width:      " << pdgWidth << " GeV (fixed)\n";
+        // print results
+        std::cout << "\n========================================\n";
+        std::cout << resonanceLabel << " fixed-width fit\n";
+        std::cout << "==================================x======\n";
 
-    std::cout << "Fitted mass:    "
-              << fittedMass << " +/- "
-              << fittedMassError << " GeV\n";
+        std::cout << "PDG mass:       " << pdgMass << " GeV\n";
+        std::cout << "PDG width:      " << pdgWidth << " GeV (fixed)\n";
 
-    std::cout << "Detector sigma: "
-              << resolution << " +/- "
-              << resolutionError << " GeV\n";
+        std::cout << "Fitted mass:    "
+                << fittedMass << " +/- "
+                << fittedMassError << " GeV\n";
 
-    std::cout << "Detector FWHM:  "
-              << 2.355*resolution << " GeV\n";
+        std::cout << "Detector sigma: "
+                << resolution << " +/- "
+                << resolutionError << " GeV\n";
 
-    std::cout << "Chi2/NDF:       "
-              << chi2 << "/" << ndf
-              << " = " << chi2ndf << "\n";
+        std::cout << "Detector FWHM:  "
+                << 2.355*resolution << " GeV\n";
 
-    std::cout << "Fit status:     " << fitStatus << "\n";
-    std::cout << "Covariance:     " << covarianceStatus << "\n";
+        std::cout << "Chi2/NDF:       "
+                << chi2 << "/" << ndf
+                << " = " << chi2ndf << "\n";
+
+        std::cout << "Fit status:     " << fitStatus << "\n";
+        std::cout << "Covariance:     " << covarianceStatus << "\n";
+    }
 
     return fit;
 }
@@ -297,7 +304,6 @@ void resolution_extraction()
     // PDG parameters in GeV
     // ========================================================
 
-    // eta
     const double eta_mass = 0.547862;
     const double eta_width = 0.00000131;
 
@@ -349,21 +355,21 @@ void resolution_extraction()
     );
 
     TF1* fit_rho = fitFixedWidth(
-        h_rho.GetPtr(),
+        h_omega.GetPtr(),
         "rho",
         "#rho",
         rho_mass,
         rho_width,
-        0.50, 1.00,
-        0.30, 1.20,
-        0.040,
-        0.150,
+        0.72, 0.84,
+        0.65, 0.95,
+        0.010,
+        0.060,
         4000,
         c,
         label
-    );
+   );
 
-    TF1* fit_omega = fitFixedWidth(
+   TF1* fit_omega = fitFixedWidth(
         h_omega.GetPtr(),
         "omega",
         "#omega",
@@ -375,8 +381,26 @@ void resolution_extraction()
         0.060,
         1000,
         c,
-        label
+        label,
+        false
     );
+
+   fit_rho->SetLineColor(kRed);
+   fit_rho->SetLineStyle(1);
+   fit_omega->SetLineColor(kBlue + 1);
+   fit_omega->SetLineStyle(1);
+   fit_omega->Draw("SAME");
+   TLegend* combinedLegend = new TLegend(0.14, 0.61, 0.59, 0.87);
+   combinedLegend->SetBorderSize(0);
+   combinedLegend->SetFillStyle(0);
+   combinedLegend->SetTextSize(0.025);
+   combinedLegend->AddEntry(h_rho.GetPtr(), "CMS Data", "lep");
+   combinedLegend->AddEntry(fit_rho, "#rho: fixed PDG width", "l");
+   combinedLegend->AddEntry(fit_omega, "#omega: fixed PDG width", "l");
+   combinedLegend->Draw();
+   c->Update();
+   c->SaveAs("Fixed Width Fits/rho_omega_combined_fixed_width.pdf");
+
 
     TF1* fit_phi = fitFixedWidth(
         h_phi.GetPtr(),
@@ -392,21 +416,6 @@ void resolution_extraction()
         c,
         label
     );
-
-    TF1* fit_jpsi = fitFixedWidth(
-        h_jpsi.GetPtr(),
-        "jpsi",
-        "J/#psi",
-        jpsi_mass,
-        jpsi_width,
-        2.950, 3.250,
-        2.9, 3.3,
-        0.030,
-        0.150,
-        100000,
-        c,
-        label
-    );   
 
     TF1* fit_psi2S = fitFixedWidth(
         h_psi2S.GetPtr(),
@@ -475,10 +484,40 @@ void resolution_extraction()
         z_mass,
         z_width,
         80.0, 100.0,
-        57.0, 123.0,
+        60.0, 120.0,
         1.5,
         5.0,
         1000,
+        c,
+        label
+    );
+
+
+    // TF1* fit_jpsi = fitFixedWidth(
+    //     h_jpsi.GetPtr(),
+    //     "jpsi",
+    //     "J/#psi",
+    //     jpsi_mass,
+    //     jpsi_width,
+    //     2.950, 3.250,
+    //     2.9, 3.3,
+    //     0.030,
+    //     0.150,
+    //     100000,
+    //     c,
+    //     label
+    // );   
+    TF1* fit_jpsi = fitFixedWidth(
+        h_jpsi.GetPtr(),
+        "jpsi",
+        "J/#psi",
+        jpsi_mass,
+        jpsi_width,
+        2.950, 3.250,
+        2.9, 3.3,
+        0.030,
+        0.150,
+        40000,
         c,
         label
     );

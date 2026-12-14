@@ -66,9 +66,9 @@ void dimuonmass_background()
     std::cout << "Percentage of LS 2-muon events:  " << 100.0 * double(*n_ls) / double(*n_2mu) << "%\n";
 
     gStyle->SetOptStat(0);
-    h_os->SetLineColor(kRed);
+    h_os->SetLineColor(kBlue);
     //h_os->SetLineWidth(2);
-    h_ls->SetLineColor(kBlue);
+    h_ls->SetLineColor(kRed);
     //h_ls->SetLineWidth(2);
     h_sub->SetLineColor(kBlack);
     h_sub->SetLineWidth(2);
