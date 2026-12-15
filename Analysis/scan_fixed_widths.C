@@ -107,6 +107,15 @@ struct WidthScanConfig
     int integrationSteps; // number of steps for convolution integration 
 };
 
+ const WidthScanConfig jpsiCfg = 
+    {
+        "Jpsi", "J/#psi fixed intrinsic-width scan",
+        600, 2.9, 3.3, 2.8, 3.4,
+        0.0000926, 0.00001, 0.020,
+        3.096900, 3.05, 3.15,
+        0.030, 0.001, 0.15, 100000
+    };
+
 // data structure to store the fit result 
 struct WidthScanPoint 
 {
@@ -476,7 +485,7 @@ void scan_fixed_widths()
     {
         "Z", "Z-boson fixed intrinsic-width scan",
         1000, 80.0, 100.0, 60.0, 120.0,
-        2.4952, 1.5, 3.5,
+        2.4952, 1.5, 5.5,
         91.1876, 85.0, 97.0,
         1.5, 0.1, 5.0, 600
     };
