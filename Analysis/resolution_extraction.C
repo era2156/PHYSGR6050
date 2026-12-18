@@ -113,8 +113,11 @@ TF1* fitFixedWidth(
     // Expand integration limits to include the fit range and Gaussian tails.
     // The lower integration limit must remain physically nonnegative.
 
-    const double actualIntegrationMin = std::max(0.0, std::min(integrationMin, fitMin - 8.0*maximumSigma));
-    const double actualIntegrationMax = std::max(integrationMax, fitMax + 8.0*maximumSigma);
+    // const double actualIntegrationMin = std::max(0.0, std::min(integrationMin, fitMin - 8.0*maximumSigma));
+    // const double actualIntegrationMax = std::max(integrationMax, fitMax + 8.0*maximumSigma);
+
+    const double actualIntegrationMin = integrationMin;
+    const double actualIntegrationMax = integrationMax;
 
     // Construct convolution fit function
 
@@ -291,7 +294,7 @@ void resolution_extraction()
     auto h_upsilon1S = df_mass.Histo1D({"upsilon1S", "Y(1S); m_{#mu#mu} (GeV); Events", 250, 9.20, 9.70},"Dimuon_mass");
     auto h_upsilon2S = df_mass.Histo1D({"upsilon2S", "Y(2S); m_{#mu#mu} (GeV); Events", 200, 9.85, 10.170},"Dimuon_mass");
     auto h_upsilon3S = df_mass.Histo1D({"upsilon3S", "Y(3S); m_{#mu#mu} (GeV); Events", 200, 10.20, 10.50},"Dimuon_mass");
-    auto h_z = df_mass.Histo1D({"z", "Z; m_{#mu#mu} (GeV); Events", 1000, 80.0, 100.0},"Dimuon_mass");
+    auto h_z = df_mass.Histo1D({"z", "Z; m_{#mu#mu} (GeV); Events", 1000, 80.0, 102.0},"Dimuon_mass");
 
     gStyle->SetOptStat(0);
     gStyle->SetTextFont(42);
@@ -308,7 +311,7 @@ void resolution_extraction()
     const double eta_width = 0.00000131;
 
     const double rho_mass = 0.77526;
-    const double rho_width = 0.1491;
+    const double rho_width = 0.1474;
 
     const double omega_mass = 0.78266;
     const double omega_width = 0.00849;
@@ -483,7 +486,7 @@ void resolution_extraction()
         "Z",
         z_mass,
         z_width,
-        80.0, 100.0,
+        80.0, 102.0,
         60.0, 120.0,
         1.5,
         5.0,

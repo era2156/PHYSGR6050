@@ -212,7 +212,7 @@ void dimuonmass()
     const double eta_width = 0.00000131;
 
     const double rho_mass = 0.77526;
-    const double rho_width = 0.1491;
+    const double rho_width = 0.1471;
 
     const double omega_mass = 0.78266;
     const double omega_width = 0.00849;
@@ -549,7 +549,7 @@ void dimuonmass()
     fit_z_bwconv->SetParameters(1000.0, 91.2, 2.495, 1.5, 0.0,  0.0, 0.0);
     fit_z_bwconv->SetParLimits(1, 85.0, 97.0);
     fit_z_bwconv->SetParLimits(2, 0.1, 10.0);
-    fit_z_bwconv->SetParLimits(3, 0.1, 5.0);
+    fit_z_bwconv->SetParLimits(3, 0.025, 5.0);
     fit_z_bwconv->SetLineColor(kRed);
     fit_z_bwconv->SetLineWidth(2);
     h_z->Fit(fit_z_bwconv, "R");

@@ -163,7 +163,7 @@ WidthScanPoint fitAtFixedWidth(TH1D* hist, const WidthScanConfig& cfg, double ga
     // proportional to Gamma. Scale the starting normalization accordingly.
     const double normStart = std::max(1.0, hist->GetMaximum()) * std::max(1.0, cfg.sigmaGuess / gamma);
     fit->SetParameters(normStart, cfg.massGuess,gamma, cfg.sigmaGuess, 0.0, 0.0, 0.0);
-    fit->SetParLimits(0, 0.0, std::max(1.0e12, 100.0 * normStart));
+    fit->SetParLimits(0, 0.0, std::max(1.0e12, 102.0 * normStart));
     fit->SetParLimits(1, cfg.massLow, cfg.massHigh);
     fit->FixParameter(2, gamma);
     fit->SetParLimits(3, cfg.sigmaLow, cfg.sigmaHigh);
@@ -462,7 +462,7 @@ void scan_fixed_widths()
     // histograms
     auto h_rhoOmega = df_mass.Histo1D({"h_rhoOmega", "Combined #rho/#omega region; m_{#mu#mu} (GeV); Events",500, 0.72, 0.84}, "Dimuon_mass");
     auto h_jpsi = df_mass.Histo1D({"h_jpsi_scan", "J/#psi; m_{#mu#mu} (GeV); Events",600, 2.9, 3.3}, "Dimuon_mass");
-    auto h_z = df_mass.Histo1D({"h_z_scan", "Z; m_{#mu#mu} (GeV); Events",1000, 80.0, 100.0}, "Dimuon_mass");
+    auto h_z = df_mass.Histo1D({"h_z_scan", "Z; m_{#mu#mu} (GeV); Events",1000, 80.0, 102.0}, "Dimuon_mass");
 
     // generate structs of fit configuration info (PDG widths and intervals)
     const WidthScanConfig rhoCfg = 
@@ -484,7 +484,7 @@ void scan_fixed_widths()
     const WidthScanConfig zCfg = 
     {
         "Z", "Z-boson fixed intrinsic-width scan",
-        1000, 80.0, 100.0, 60.0, 120.0,
+        1000, 80.0, 102.0, 60.0, 120.0,
         2.4952, 1.5, 5.5,
         91.1876, 85.0, 97.0,
         1.5, 0.1, 5.0, 600
